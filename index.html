@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>pH &amp; Buffer Lab — Calcolatore pH e Progettazione Tamponi</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Header Principale -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 3h6"/>
+            <path d="M10 3v6.2L4.6 18.4A2 2 0 0 0 6.3 21h11.4a2 2 0 0 0 1.7-2.6L14 9.2V3"/>
+            <path d="M6.8 15h10.4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">pH &amp; Buffer Lab</div>
+          <div class="brand-sub">Equilibri Acido-Base &amp; Ricette Tamponi</div>
+        </div>
+      </div>
+
+      <!-- Navigazione 5 Aree con colori coordinati al Diagramma di Flusso -->
+      <nav class="nav-tabs" role="tablist" aria-label="Sezioni principali">
+        <button class="nav-tab" data-workspace="flowchart" role="tab" aria-selected="false" title="Diagramma di flusso operativo guidato con legenda colori">
+          <span class="nav-dot"></span>
+          Guida &amp; Flusso
+        </button>
+        <button class="nav-tab active" data-workspace="calculator" role="tab" aria-selected="true">
+          <span class="nav-dot"></span>
+          Calcolatore pH
+        </button>
+        <button class="nav-tab" data-workspace="designer" role="tab" aria-selected="false">
+          <span class="nav-dot"></span>
+          Progetta Tampone
+        </button>
+        <button class="nav-tab" data-workspace="hh" role="tab" aria-selected="false">
+          <span class="nav-dot"></span>
+          Henderson-Hasselbalch
+        </button>
+        <button class="nav-tab" data-workspace="database" role="tab" aria-selected="false">
+          <span class="nav-dot"></span>
+          Database K<sub>a</sub>/K<sub>b</sub>
+        </button>
+      </nav>
+
+      <!-- Controlli Globali + Ricette Salvate + Tema -->
+      <div class="header-controls">
+        <div class="env-pill" title="Condizioni termodinamiche condivise da tutta l'applicazione">
+          <label class="env-temp" for="global-temp">
+            <span>T</span>
+            <input type="number" id="global-temp" value="25.0" min="0" max="60" step="0.5" aria-label="Temperatura in gradi Celsius">
+            <span>°C</span>
+          </label>
+          <span class="env-divider"></span>
+          <label class="switch-label" title="Correzione coefficienti di attività tramite equazione di Davies (consigliata per tamponi fosfato/citrato e forze ioniche reali)">
+            <input type="checkbox" id="global-davies">
+            <span class="switch-track"></span>
+            <span>Davies (I)</span>
+          </label>
+        </div>
+
+        <button class="icon-btn" id="btn-open-drawer" title="Apri l'archivio delle ricette e soluzioni salvate">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          <span>Ricette</span>
+          <span id="saved-count-pill" class="count-pill">0</span>
+        </button>
+
+        <button class="icon-btn" id="btn-theme" title="Cambia tema chiaro/scuro" aria-label="Cambia tema">
+          <svg id="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <svg id="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- ================================================================
+         WORKSPACE 0: DIAGRAMMA DI FLUSSO OPERATIVO (GUIDA INTERATTIVA)
+         ================================================================ -->
+    <section id="ws-flowchart" class="workspace">
+      <div class="area-strip no-print">
+        <div class="area-strip-left">
+          <span class="area-strip-tag">Mappa Operativa</span>
+          <span class="area-strip-desc">Ogni colore del diagramma corrisponde esattamente al colore dell'area del software: clicca una colonna per aprirla subito.</span>
+        </div>
+        <div class="area-strip-actions">
+          <button type="button" class="area-strip-link" id="btn-print-flowchart">Stampa Diagramma</button>
+          <button type="button" class="area-help-btn" data-help-area="flowchart" title="Spiegazione del Diagramma di Flusso e dei controlli globali" aria-label="Guida Diagramma di Flusso">?</button>
+        </div>
+      </div>
+
+      <div class="flow-hero-card">
+        <div class="flow-start-node">
+          <div class="flow-start-eyebrow">Punto di Partenza · pH &amp; Buffer Lab</div>
+          <div class="flow-start-title">Quale calcolo devi eseguire sui tuoi dati?</div>
+          <div class="flow-start-sub">Scegli il percorso in base ai dati di partenza — i colori guidano direttamente l'area corrispondente del software</div>
+        </div>
+
+        <div class="flow-global-bar">
+          <strong>Impostazioni globali sempre attive in alto a destra:</strong>
+          Temperatura <strong>T (°C)</strong> (aggiorna pK<sub>w</sub> e d(pK<sub>a</sub>)/dT) · Switch <strong>Davies (I)</strong> (coefficienti di attività reali) · <strong>Ricette</strong> (archivio salvato).
+        </div>
+
+        <!-- Connettore SVG a 4 rami con colori identici alle 4 aree -->
+        <svg class="flow-connector-svg" viewBox="0 0 1000 54" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M 500 0 L 500 18 C 500 32, 125 20, 125 52" fill="none" stroke="var(--area-calc)" stroke-width="2.6"/>
+          <path d="M 500 0 L 500 18 C 500 32, 375 20, 375 52" fill="none" stroke="var(--area-design)" stroke-width="2.6"/>
+          <path d="M 500 0 L 500 18 C 500 32, 625 20, 625 52" fill="none" stroke="var(--area-hh)" stroke-width="2.6"/>
+          <path d="M 500 0 L 500 18 C 500 32, 875 20, 875 52" fill="none" stroke="var(--area-db)" stroke-width="2.6"/>
+          <circle cx="125" cy="51" r="4.5" fill="var(--area-calc)"/>
+          <circle cx="375" cy="51" r="4.5" fill="var(--area-design)"/>
+          <circle cx="625" cy="51" r="4.5" fill="var(--area-hh)"/>
+          <circle cx="875" cy="51" r="4.5" fill="var(--area-db)"/>
+        </svg>
+
+        <!-- 4 Corsie Colorate Identiche alle 4 Aree del Software -->
+        <div class="flow-columns">
+          <!-- AREA 1: TEAL -->
+          <div class="flow-lane flow-lane-calc" data-jump-ws="calculator" role="button" tabindex="0">
+            <div>
+              <div class="flow-lane-head">
+                <span class="flow-lane-badge">Area 1 · Teal</span>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span class="mono" style="font-size:11px; font-weight:700; color:var(--area-calc);">pH = ?</span>
+                  <button type="button" class="lane-help-btn no-print" data-help-area="calculator" title="Cosa c'è in Calcolatore pH e significato di ogni voce" aria-label="Guida Calcolatore pH">?</button>
+                </div>
+              </div>
+              <h3 class="flow-lane-title">Calcolatore pH</h3>
+              <div class="flow-lane-when">
+                <strong>Quando usarlo:</strong> hai già i reagenti (concentrazioni M/mM, grammi o volumi mL) e vuoi determinare il <strong>pH esatto</strong> o correggerlo.
+              </div>
+              <div class="flow-steps">
+                <div class="flow-step-box"><span class="flow-step-num">1.</span>Imposta il <strong>volume finale</strong> e cerca uno o più reagenti (suggerisce K<sub>a</sub>/K<sub>b</sub>).</div>
+                <div class="flow-step-arrow">↓</div>
+                <div class="flow-step-box"><span class="flow-step-num">2.</span>Inserisci quantità (<code>M</code>, <code>mM</code>, <code>g</code> o <code>mL</code> da madre / <code>% p/p</code>).</div>
+                <div class="flow-step-arrow">↓</div>
+                <div class="flow-step-box"><span class="flow-step-num">3.</span>Leggi <strong>pH, pOH, β, I</strong>, distribuzione specie e grafici (con export CSV).</div>
+                <div class="flow-step-arrow">↓</div>
+                <div class="flow-step-box"><span class="flow-step-num">4.</span><em>Opzionale:</em> usa il tab <strong>Correzione pH (± mL)</strong> per calcolare NaOH/HCl da aggiungere.</div>
+              </div>
+            </div>
+            <button type="button" class="flow-lane-cta" data-jump-ws="calculator">Apri Calcolatore pH →</button>
+          </div>
+
+          <!-- AREA 2: BLU -->
+          <div class="flow-lane flow-lane-design" data-jump-ws="designer" role="button" tabindex="0">
+            <div>
+              <div class="flow-lane-head">
+                <span class="flow-lane-badge">Area 2 · Blu</span>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span class="mono" style="font-size:11px; font-weight:700; color:var(--area-design);">Ricetta g / mL</span>
+                  <button type="button" class="lane-help-btn no-print" data-help-area="designer" title="Cosa c'è in Progetta Tampone e significato di ogni voce" aria-label="Guida Progetta Tampone">?</button>
+                </div>
+              </div>
+              <h3 class="flow-lane-title">Progetta Tampone</h3>
+              <div class="flow-lane-when">
+                <strong>Quando usarlo:</strong> hai un <strong>pH target</strong> e vuoi calcolare quali sali/acidi/basi usare, le concentrazioni, i <strong>grammi</strong> e i <strong>volumi</strong>.
+              </div>
+              <div class="flow-steps">
+                <div class="flow-step-box"><span class="flow-step-num">1.</span>Inserisci <strong>pH desiderato</strong>, volume finale, concentrazione (e <em>I</em> target opzionale).</div>
+                <div class="flow-step-arrow">↓</div>
+                <div class="flow-step-box"><span class="flow-step-num">2.</span>Scegli tra i <strong>sistemi suggeriti</strong> ordinati per vicinanza al pK<sub>a</sub> (ottimale ±1).</div>
+                <div class="flow-step-arrow">↓</div>
+                <div class="flow-step-box"><span class="flow-step-num">3.</span>Seleziona la via (<em>Coppia coniugata</em>, <em>Acido+Base forte</em>, <em>Base+Acido forte</em>) e Solido/Madre.</div>
+                <div class="flow-step-arrow">↓</div>
+                <div class="flow-step-box"><span class="flow-step-num">4.</span>Ottieni <strong>pesate g / volumi mL</strong>, stabilità (diluizione/T) e <strong>stampa SOP PDF</strong>.</div>
+              </div>
+            </div>
+            <button type="button" class="flow-lane-cta" data-jump-ws="designer">Apri Progetta Tampone →</button>
+          </div>
+
+          <!-- AREA 3: VIOLA -->
+          <div class="flow-lane flow-lane-hh" data-jump-ws="hh" role="button" tabindex="0">
+            <div>
+              <div class="flow-lane-head">
+                <span class="flow-lane-badge">Area 3 · Viola</span>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span class="mono" style="font-size:11px; font-weight:700; color:var(--area-hh);">[A⁻] / [HA]</span>
+                  <button type="button" class="lane-help-btn no-print" data-help-area="hh" title="Cosa c'è in Henderson-Hasselbalch e significato di ogni voce" aria-label="Guida Henderson-Hasselbalch">?</button>
+                </div>
+              </div>
+              <h3 class="flow-lane-title">Henderson-Hasselbalch</h3>
+              <div class="flow-lane-when">
+                <strong>Quando usarlo:</strong> dato un <strong>pH</strong> e una molecola (es. <em>Ac. Lattico / Lattato</em>), vuoi sapere quanta <strong>forma acida</strong> e quanta <strong>forma salificata</strong> sono presenti.
+              </div>
+              <div class="flow-steps">
+                <div class="flow-step-box"><span class="flow-step-num">1.</span>Seleziona la <strong>molecola</strong> (es. Acido Lattico, pK<sub>a</sub> = 3.86) o inserisci un pK<sub>a</sub> libero.</div>
+                <div class="flow-step-arrow">↓</div>
+                <div class="flow-step-box"><span class="flow-step-num">2.</span>Imposta <strong>pH</strong> e <strong>concentrazione totale</strong> (oppure modalità inversa da rapporto → pH).</div>
+                <div class="flow-step-arrow">↓</div>
+                <div class="flow-step-box"><span class="flow-step-num">3.</span>Visualizza l'<strong>equazione H-H svolta</strong>, le <strong>%</strong>, le <strong>concentrazioni [HA] e [A⁻]</strong> e il <strong>rapporto</strong>.</div>
+                <div class="flow-step-arrow">↓</div>
+                <div class="flow-step-box"><span class="flow-step-num">4.</span><em>Un clic:</em> invia i dati al <strong>Progettatore Tampone (Blu)</strong> per la ricetta di pesata.</div>
+              </div>
+            </div>
+            <button type="button" class="flow-lane-cta" data-jump-ws="hh">Apri Henderson-Hasselbalch →</button>
+          </div>
+
+          <!-- AREA 4: AMBRA -->
+          <div class="flow-lane flow-lane-db" data-jump-ws="database" role="button" tabindex="0">
+            <div>
+              <div class="flow-lane-head">
+                <span class="flow-lane-badge">Area 4 · Ambra</span>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span class="mono" style="font-size:11px; font-weight:700; color:var(--area-db);">110+ Reagenti</span>
+                  <button type="button" class="lane-help-btn no-print" data-help-area="database" title="Cosa c'è nel Database Ka/Kb e significato di ogni voce" aria-label="Guida Database Ka/Kb">?</button>
+                </div>
+              </div>
+              <h3 class="flow-lane-title">Database K<sub>a</sub> / K<sub>b</sub></h3>
+              <div class="flow-lane-when">
+                <strong>Quando usarlo:</strong> vuoi consultare costanti <strong>pK<sub>a</sub>/K<sub>a</sub>/pK<sub>b</sub>/K<sub>b</sub></strong>, masse molari o <strong>aggiungere una nuova molecola</strong> non in elenco.
+              </div>
+              <div class="flow-steps">
+                <div class="flow-step-box"><span class="flow-step-num">1.</span>Filtra o cerca tra <strong>110+ acidi, basi, sali, molecole organiche e amminoacidi</strong>.</div>
+                <div class="flow-step-arrow">↓</div>
+                <div class="flow-step-box"><span class="flow-step-num">2.</span>Clicca <strong>+ Nuovo Reagente</strong>: inserisci uno tra pK<sub>a</sub>, K<sub>a</sub>, pK<sub>b</sub> o K<sub>b</sub> (conversione automatica).</div>
+                <div class="flow-step-arrow">↓</div>
+                <div class="flow-step-box"><span class="flow-step-num">3.</span>Genera automaticamente anche il <strong>sale coniugato</strong> per il Progettatore.</div>
+                <div class="flow-step-arrow">↓</div>
+                <div class="flow-step-box"><span class="flow-step-num">4.</span>Salva sul PC ed esegui <strong>Esporta / Importa JSON</strong> per backup di reagenti e ricette.</div>
+              </div>
+            </div>
+            <button type="button" class="flow-lane-cta" data-jump-ws="database">Apri Database K<sub>a</sub>/K<sub>b</sub> →</button>
+          </div>
+        </div>
+
+        <!-- Collegamenti tra aree -->
+        <div class="flow-bridges">
+          <div class="flow-bridges-title">Flussi Combinati tra le Aree (Trasferimenti Rapidi a 1 Clic)</div>
+          <div class="flow-bridges-grid">
+            <div class="flow-bridge-item">
+              <span class="color-pill" style="background:var(--area-hh)">Viola H-H</span>
+              <strong> → </strong>
+              <span class="color-pill" style="background:var(--area-design)">Blu Tampone</span><br>
+              Dopo aver verificato % acida/salificata e rapporto di una molecola, clicca <em>"Progetta Tampone con questi dati"</em> per ottenere pesate e protocollo.
+            </div>
+            <div class="flow-bridge-item">
+              <span class="color-pill" style="background:var(--area-design)">Blu Tampone</span>
+              <strong> → </strong>
+              <span class="color-pill" style="background:var(--area-calc)">Teal Calcolatore</span><br>
+              Dalla ricetta calcolata, clicca <em>"Simula in Calcolatore"</em> per testare aggiunte di acidi/basi, curve di titolazione o correzioni di pH.
+            </div>
+            <div class="flow-bridge-item">
+              <span class="color-pill" style="background:var(--area-db)">Ambra Database</span>
+              <strong> → </strong>
+              <strong>Tutte le Aree</strong><br>
+              Ogni nuovo reagente inserito nel Database Ambra diventa immediatamente disponibile nel Calcolatore Teal, nel Progettatore Blu e in H-H Viola.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         WORKSPACE 1: CALCOLATORE pH (AREA TEAL)
+         ================================================================ -->
+    <section id="ws-calculator" class="workspace active">
+      <div class="area-strip no-print">
+        <div class="area-strip-left">
+          <span class="area-strip-tag">Area 1 · Calcolatore pH</span>
+          <span class="area-strip-desc">Determina il pH esatto da reagenti, visualizza curve di titolazione e calcola correzioni ± mL</span>
+        </div>
+        <div class="area-strip-actions">
+          <button type="button" class="area-strip-link" data-jump-ws="flowchart">← Diagramma Guida</button>
+          <button type="button" class="area-help-btn" data-help-area="calculator" title="Guida dettagliata Area 1: scopri ogni voce e il suo significato" aria-label="Guida Calcolatore pH">?</button>
+        </div>
+      </div>
+      <div class="split-grid">
+        <!-- Colonna Sinistra: Composizione Soluzione -->
+        <div class="calc-left">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 3h6M10 3v6.5L5 19a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9.5V3"/></svg>
+                  Composizione Soluzione
+                </h2>
+                <div class="card-subtitle">Seleziona acidi, basi o sali: K<sub>a</sub>/K<sub>b</sub> suggeriti in tempo reale</div>
+              </div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <select id="calc-presets" class="select" style="width:auto; padding:5px 8px; font-size:12px;" aria-label="Esempi rapidi">
+                  <option value="">Esempi rapidi…</option>
+                  <option value="acetate_buf">Tampone Acetato (pH 4.76)</option>
+                  <option value="pbs_buf">Tampone Fosfato PBS (pH 7.4)</option>
+                  <option value="ammonia_buf">Tampone Ammoniacale (pH 9.25)</option>
+                  <option value="titration_mix">Miscela: CH₃COOH + NaOH</option>
+                  <option value="citric_acid">Acido Citrico 0.05 M (triprotico)</option>
+                  <option value="nh4cl_hydrolysis">Idrolisi salina: NH₄Cl 0.1 M</option>
+                  <option value="borax_std">Standard Borace 0.01 M</option>
+                </select>
+                <button class="btn btn-ghost btn-sm" id="btn-calc-clear" title="Svuota soluzione">Svuota</button>
+              </div>
+            </div>
+
+            <!-- Volume Finale -->
+            <div class="solution-vol-bar">
+              <div class="inline-param">
+                <strong style="font-size:12.5px;">Volume finale:</strong>
+                <input type="number" id="calc-volume" value="100" min="0.1" step="10" style="width:76px;">
+                <select id="calc-volume-unit" class="select" style="width:auto; padding:3px 6px; font-size:12px;">
+                  <option value="mL" selected>mL</option>
+                  <option value="L">L</option>
+                </select>
+              </div>
+              <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--text-secondary); cursor:pointer;" title="Se attivo e usi volumi in mL di soluzioni madre, il volume finale è pari alla somma dei volumi aggiunti">
+                <input type="checkbox" id="calc-additive-vol">
+                <span>Somma volumi mL</span>
+              </label>
+            </div>
+
+            <!-- Ricerca Reagente -->
+            <div class="picker-wrap">
+              <div class="picker-input-row">
+                <svg class="picker-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="text" id="calc-reagent-search" class="input picker-input" placeholder="Cerca reagente (es. acetico, NaOH, fosfato, HEPES, EDTA)…" autocomplete="off">
+              </div>
+              <div id="calc-reagent-dropdown" class="picker-dropdown"></div>
+            </div>
+
+            <!-- Lista Reagenti -->
+            <div id="calc-reagent-list" class="reagent-list"></div>
+          </div>
+        </div>
+
+        <!-- Colonna Destra: Risultati pH + Grafici + Correzione pH -->
+        <div class="calc-right">
+          <!-- Hero pH Card con Beuta Cromatica Live -->
+          <div class="card card-hero" id="ph-hero-card">
+            <div class="ph-hero">
+              <div class="ph-hero-left">
+                <div class="ph-flask-wrap" title="Indicatore cromatico live sincronizzato al pH">
+                  <svg width="42" height="48" viewBox="0 0 44 50" fill="none" aria-hidden="true">
+                    <defs>
+                      <clipPath id="flaskClip">
+                        <path d="M16 4h12v12l11 21a6 6 0 0 1-5.3 8.8H10.3A6 6 0 0 1 5 37l11-21V4z"/>
+                      </clipPath>
+                    </defs>
+                    <g clip-path="url(#flaskClip)">
+                      <rect id="ph-flask-liquid" class="ph-flask-liquid" x="2" y="25" width="40" height="24" fill="#0D9488" opacity="0.82"/>
+                      <ellipse id="ph-flask-meniscus" class="ph-flask-liquid" cx="22" cy="25" rx="14" ry="2.6" fill="#0D9488"/>
+                    </g>
+                    <path d="M15 4h14M17 4v11.5L6 36.8A5.5 5.5 0 0 0 10.8 45h22.4A5.5 5.5 0 0 0 38 36.8L27 15.5V4" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+                    <circle cx="18" cy="36" r="1.4" fill="#fff" opacity="0.65"/>
+                    <circle cx="25" cy="39" r="1.1" fill="#fff" opacity="0.5"/>
+                  </svg>
+                </div>
+                <div class="ph-readout-block">
+                  <div class="ph-label">pH Soluzione</div>
+                  <div class="ph-value-line">
+                    <span id="res-ph" class="ph-value">7.00</span>
+                    <span id="res-ph-badge" class="badge badge-ok">Neutro</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ph-hero-right">
+                <button type="button" class="btn btn-soft btn-sm no-print" id="btn-save-calc">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                  Salva soluzione
+                </button>
+                <div style="text-align:right; font-size:11.8px; color:var(--text-muted);" id="res-env-meta">
+                  25.0 °C · Modello ideale · pK<sub>w</sub> = 14.00
+                </div>
+              </div>
+            </div>
+
+            <div class="ph-spectrum-wrap">
+              <div class="ph-spectrum-bar">
+                <div id="res-ph-needle" class="ph-needle" style="left:50%"></div>
+              </div>
+              <div class="ph-spectrum-ticks">
+                <span>0</span><span>2</span><span>4</span><span>6</span><span>7</span><span>8</span><span>10</span><span>12</span><span>14</span>
+              </div>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi-box">
+                <div class="kpi-label">pOH</div>
+                <div class="kpi-val" id="res-poh">7.00</div>
+                <div class="kpi-sub mono" id="res-oh">[OH⁻] 1.00×10⁻⁷ M</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Conc. [H⁺]</div>
+                <div class="kpi-val" id="res-h">1.00×10⁻⁷</div>
+                <div class="kpi-sub" id="res-ah">mol/L</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Capacità Tampone β</div>
+                <div class="kpi-val" id="res-beta">0.0000</div>
+                <div class="kpi-sub">mol / (L·pH)</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Forza Ionica I</div>
+                <div class="kpi-val" id="res-ionic">0.0000</div>
+                <div class="kpi-sub" id="res-gamma">γ₁ = 1.000</div>
+              </div>
+            </div>
+
+            <div id="res-banners"></div>
+          </div>
+
+          <!-- Pannello Analitico (4 Sub-Tab) -->
+          <div class="card">
+            <div class="sub-tabs" role="tablist">
+              <button class="sub-tab active" data-calctab="species">Specie all'Equilibrio</button>
+              <button class="sub-tab" data-calctab="titration">Curva di Titolazione &amp; β</button>
+              <button class="sub-tab" data-calctab="speciation">Diagramma α (pH 0–14)</button>
+              <button class="sub-tab" data-calctab="adjust">Correzione pH (± mL)</button>
+            </div>
+
+            <div id="calc-tab-species"></div>
+            <div id="calc-tab-titration" style="display:none;"></div>
+            <div id="calc-tab-speciation" style="display:none;">
+              <div id="speciation-family-bar" style="display:none; margin-bottom:10px; align-items:center; gap:8px;">
+                <span style="font-size:12px; font-weight:600; color:var(--text-secondary);">Sistema da visualizzare:</span>
+                <select id="speciation-family-select" class="select" style="width:auto; padding:4px 8px; font-size:12.5px;"></select>
+              </div>
+              <div id="speciation-chart-box"></div>
+            </div>
+            <div id="calc-tab-adjust" style="display:none;">
+              <div style="font-size:12.5px; color:var(--text-secondary); margin-bottom:12px;">
+                Calcola il volume esatto di acido o base forte (incluso l'effetto diluizione) necessario per portare la soluzione corrente al nuovo pH desiderato.
+              </div>
+              <div class="row-3">
+                <div>
+                  <label class="field-label" for="adj-target-ph">Nuovo pH Target</label>
+                  <input type="number" id="adj-target-ph" class="input mono" value="5.20" min="0.5" max="13.5" step="0.05">
+                </div>
+                <div>
+                  <label class="field-label" for="adj-titrant">Titolante</label>
+                  <select id="adj-titrant" class="select">
+                    <option value="auto">Automatico (NaOH / HCl)</option>
+                    <option value="naoh">NaOH (Base forte)</option>
+                    <option value="koh">KOH (Base forte)</option>
+                    <option value="hcl">HCl (Acido forte)</option>
+                    <option value="hno3">HNO₃ (Acido forte)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="adj-conc">Concentrazione (M)</label>
+                  <input type="number" id="adj-conc" class="input mono" value="1.0" min="0.001" step="0.1">
+                </div>
+              </div>
+              <div id="adj-result-area"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         WORKSPACE 2: PROGETTA TAMPONE (AREA BLU)
+         ================================================================ -->
+    <section id="ws-designer" class="workspace">
+      <div class="area-strip no-print">
+        <div class="area-strip-left">
+          <span class="area-strip-tag">Area 2 · Progetta Tampone</span>
+          <span class="area-strip-desc">Da pH target a ricetta esatta: sali/acidi/basi, pesate in grammi, volumi mL, forza ionica e protocollo SOP</span>
+        </div>
+        <div class="area-strip-actions">
+          <button type="button" class="area-strip-link" data-jump-ws="flowchart">← Diagramma Guida</button>
+          <button type="button" class="area-help-btn" data-help-area="designer" title="Guida dettagliata Area 2: scopri ogni voce e il suo significato" aria-label="Guida Progetta Tampone">?</button>
+        </div>
+      </div>
+      <div class="split-grid designer-grid">
+        <!-- Colonna Sinistra -->
+        <div class="designer-left">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
+                  Parametri del Tampone
+                </h2>
+                <div class="card-subtitle">Imposta pH, volume, concentrazione e opzionalmente forza ionica target</div>
+              </div>
+            </div>
+
+            <label class="field-label" for="des-ph">pH Desiderato (Target)</label>
+            <div class="ph-slider-row">
+              <input type="range" id="des-ph-slider" min="1.0" max="13.0" step="0.05" value="7.40" aria-label="Slider pH target">
+              <input type="number" id="des-ph" class="input ph-target-input" min="0.5" max="13.5" step="0.05" value="7.40">
+            </div>
+            <div class="chips-row" id="des-ph-chips">
+              <button class="chip" data-ph="3.00">3.00</button>
+              <button class="chip" data-ph="4.00">4.00</button>
+              <button class="chip" data-ph="4.76">4.76</button>
+              <button class="chip" data-ph="6.00">6.00</button>
+              <button class="chip" data-ph="7.00">7.00</button>
+              <button class="chip active" data-ph="7.40">7.40</button>
+              <button class="chip" data-ph="8.00">8.00</button>
+              <button class="chip" data-ph="9.25">9.25</button>
+              <button class="chip" data-ph="10.00">10.00</button>
+            </div>
+
+            <div class="row-2" style="margin-top:14px;">
+              <div>
+                <label class="field-label" for="des-vol">Volume Finale</label>
+                <div class="input-group">
+                  <input type="number" id="des-vol" class="input mono" value="500" min="1" step="50">
+                  <select id="des-vol-unit" class="select">
+                    <option value="mL" selected>mL</option>
+                    <option value="L">L</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="field-label" for="des-conc">Concentrazione Totale</label>
+                <div class="input-group">
+                  <input type="number" id="des-conc" class="input mono" value="0.1" min="0.0001" step="0.01">
+                  <select id="des-conc-unit" class="select">
+                    <option value="M" selected>M</option>
+                    <option value="mM">mM</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Opzione Forza Ionica Target con Sale Inerte -->
+            <div class="ionic-opt-bar">
+              <label class="switch-label" style="width:100%; justify-content:space-between;">
+                <span style="font-size:12.5px; color:var(--text-primary);">Regola Forza Ionica target (con sale inerte)</span>
+                <span style="display:inline-flex; align-items:center;">
+                  <input type="checkbox" id="des-use-ionic">
+                  <span class="switch-track"></span>
+                </span>
+              </label>
+              <div id="des-ionic-fields" class="ionic-opt-fields" style="display:none;">
+                <div>
+                  <label class="field-label" for="des-ionic-val">Forza Ionica I (M)</label>
+                  <input type="number" id="des-ionic-val" class="input mono" value="0.15" min="0.005" max="2.0" step="0.01">
+                </div>
+                <div>
+                  <label class="field-label" for="des-ionic-salt">Sale Inerte</label>
+                  <select id="des-ionic-salt" class="select">
+                    <option value="nacl" selected>NaCl (Cloruro di sodio)</option>
+                    <option value="kcl">KCl (Cloruro di potassio)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Suggeritore Sistemi Tampone -->
+          <div class="card">
+            <div class="card-header" style="margin-bottom:8px;">
+              <div>
+                <h2 class="card-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l3 7h7l-5.5 4.5L18.5 21 12 16.5 5.5 21l2-7.5L2 9h7z"/></svg>
+                  Sistemi Tampone Suggeriti
+                </h2>
+                <div class="card-subtitle">66 sistemi (inorganici e organici) ordinati per vicinanza al pK<sub>a</sub></div>
+              </div>
+            </div>
+            <input type="text" id="des-sys-search" class="input" placeholder="Filtra sistema (es. fosfato, citrato, PIPES, TES, tris, acetato)…" style="padding:6px 10px; font-size:12.5px;">
+            <div id="des-system-list" class="system-list"></div>
+          </div>
+
+          <!-- Metodo & Reagenti -->
+          <div class="card">
+            <div class="card-header" style="margin-bottom:10px;">
+              <h2 class="card-title">Via di Preparazione &amp; Reagenti</h2>
+            </div>
+
+            <div class="segmented" id="des-mode-seg">
+              <button class="seg-btn active" data-mode="conjugate">Coppia coniugata</button>
+              <button class="seg-btn" data-mode="acid_strong_base">Acido + Base forte</button>
+              <button class="seg-btn" data-mode="base_strong_acid">Base + Acido forte</button>
+            </div>
+
+            <div id="des-reagent-a-box" class="reagent-config-box"></div>
+            <div id="des-reagent-b-box" class="reagent-config-box"></div>
+          </div>
+        </div>
+
+        <!-- Colonna Destra: Ricetta + Protocollo + Analisi Stabilità -->
+        <div class="designer-right">
+          <div id="des-output-area"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         WORKSPACE 3: HENDERSON-HASSELBALCH (AREA VIOLA)
+         ================================================================ -->
+    <section id="ws-hh" class="workspace">
+      <div class="area-strip no-print">
+        <div class="area-strip-left">
+          <span class="area-strip-tag">Area 3 · Henderson-Hasselbalch</span>
+          <span class="area-strip-desc">Dato un pH e una molecola (es. Ac. Lattico / Lattato), calcola forma acida vs forma salificata in %, concentrazione e rapporto</span>
+        </div>
+        <div class="area-strip-actions">
+          <button type="button" class="area-strip-link" data-jump-ws="flowchart">← Diagramma Guida</button>
+          <button type="button" class="area-help-btn" data-help-area="hh" title="Guida dettagliata Area 3: scopri ogni voce e il suo significato" aria-label="Guida Henderson-Hasselbalch">?</button>
+        </div>
+      </div>
+
+      <div class="split-grid">
+        <!-- Colonna Sinistra: Molecola + Parametri H-H -->
+        <div class="hh-left">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19h16M4 5h16M8 12h8"/></svg>
+                  Impostazione Molecola &amp; Dati
+                </h2>
+                <div class="card-subtitle">Scegli una coppia acido/salificato o inserisci un pK<sub>a</sub> personalizzato</div>
+              </div>
+            </div>
+
+            <!-- Modalità Diretta / Inversa -->
+            <div class="segmented" id="hh-mode-seg" style="margin-bottom:14px;">
+              <button type="button" class="seg-btn active" data-hhmode="from_ph">Da pH → Forme &amp; Rapporto</button>
+              <button type="button" class="seg-btn" data-hhmode="from_ratio">Da Concentrazioni → pH</button>
+            </div>
+
+            <!-- Selezione Molecola con filtro rapido -->
+            <label class="field-label" for="hh-family-search">Molecola / Sistema Acido-Base (66 sistemi)</label>
+            <input type="text" id="hh-family-search" class="input" placeholder="Filtra molecola (es. lattico, salicilico, ascorbico, sorbico, ibuprofene, fenolo, istidina)…" style="margin-bottom:6px; padding:6px 10px; font-size:12.5px;">
+            <select id="hh-family-select" class="select" style="margin-bottom:8px;"></select>
+
+            <!-- Campo pKa libero se "custom" -->
+            <div id="hh-custom-pka-box" class="row-2" style="display:none; margin-bottom:10px;">
+              <div>
+                <label class="field-label" for="hh-custom-pka">pK<sub>a</sub> Personalizzato</label>
+                <input type="number" id="hh-custom-pka" class="input mono" value="3.86" step="0.01" min="-1" max="15">
+              </div>
+              <div>
+                <label class="field-label" for="hh-custom-name">Nome coppia</label>
+                <input type="text" id="hh-custom-name" class="input" value="Acido HA / Sale A⁻">
+              </div>
+            </div>
+
+            <!-- Scelta pKa attivo per poliprotici -->
+            <div id="hh-poly-pair-box" style="display:none; margin-bottom:12px;">
+              <label class="field-label" for="hh-pair-select">Equilibrio pK<sub>a</sub> da analizzare (sistema poliprotico)</label>
+              <select id="hh-pair-select" class="select"></select>
+            </div>
+
+            <!-- Info rapida Ka / Kb della molecola selezionata -->
+            <div id="hh-molecule-meta" style="padding:9px 12px; border-radius:9px; background:var(--bg-subtle); border:1px solid var(--border); font-size:12px; color:var(--text-secondary); margin-bottom:14px;"></div>
+
+            <!-- Input Modalità A: Da pH -->
+            <div id="hh-inputs-from-ph">
+              <label class="field-label" for="hh-ph">pH della Soluzione</label>
+              <div class="ph-slider-row">
+                <input type="range" id="hh-ph-slider" min="0.5" max="13.5" step="0.02" value="4.20" aria-label="Slider pH Henderson-Hasselbalch">
+                <input type="number" id="hh-ph" class="input ph-target-input" min="0" max="14" step="0.02" value="4.20">
+              </div>
+              <div class="chips-row" id="hh-rel-chips" title="Sposta rapidamente il pH rispetto al pKa della molecola">
+                <button type="button" class="chip" data-hhdelta="-2">pK<sub>a</sub> − 2</button>
+                <button type="button" class="chip" data-hhdelta="-1">pK<sub>a</sub> − 1</button>
+                <button type="button" class="chip" data-hhdelta="0">pH = pK<sub>a</sub> (50/50)</button>
+                <button type="button" class="chip" data-hhdelta="1">pK<sub>a</sub> + 1</button>
+                <button type="button" class="chip" data-hhdelta="2">pK<sub>a</sub> + 2</button>
+              </div>
+
+              <div class="row-2" style="margin-top:14px;">
+                <div>
+                  <label class="field-label" for="hh-ctot">Concentrazione Totale</label>
+                  <div class="input-group">
+                    <input type="number" id="hh-ctot" class="input mono" value="0.1" min="0.00001" step="0.01">
+                    <select id="hh-ctot-unit" class="select">
+                      <option value="M" selected>M</option>
+                      <option value="mM">mM</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label class="field-label" for="hh-vol">Volume (per mmol / g)</label>
+                  <div class="input-group">
+                    <input type="number" id="hh-vol" class="input mono" value="500" min="1" step="50">
+                    <select id="hh-vol-unit" class="select">
+                      <option value="mL" selected>mL</option>
+                      <option value="L">L</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Input Modalità B: Da Concentrazioni / Rapporto -->
+            <div id="hh-inputs-from-ratio" style="display:none;">
+              <div class="row-2">
+                <div>
+                  <label class="field-label" for="hh-acid-c" id="hh-acid-c-label">Conc. Forma Acida [HA]</label>
+                  <input type="number" id="hh-acid-c" class="input mono" value="0.05" min="0.000001" step="0.01">
+                </div>
+                <div>
+                  <label class="field-label" for="hh-base-c" id="hh-base-c-label">Conc. Forma Salificata [A⁻]</label>
+                  <input type="number" id="hh-base-c" class="input mono" value="0.05" min="0.000001" step="0.01">
+                </div>
+              </div>
+              <div style="margin-top:10px; font-size:12px; color:var(--text-muted);">
+                Unità: mol/L (M). Puoi anche inserire direttamente un rapporto numerico (es. 1 e 2.5 per rapporto 2.5:1).
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Colonna Destra: Equazione Svolta + Ripartizione + Grafico -->
+        <div class="hh-right">
+          <div id="hh-output-area"></div>
+          <div class="card" style="margin-top:16px;">
+            <div class="card-header" style="margin-bottom:8px;">
+              <div>
+                <h3 class="card-title">Curva di Ripartizione Acida vs Salificata (pH 0–14)</h3>
+                <div class="card-subtitle">La linea verticale indica il pH selezionato; le bande ombreggiate mostrano la zona tampone pK<sub>a</sub> ± 1</div>
+              </div>
+            </div>
+            <div id="hh-speciation-chart"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         WORKSPACE 4: DATABASE REAGENTI & COSTANTI Ka/Kb (AREA AMBRA)
+         ================================================================ -->
+    <section id="ws-database" class="workspace">
+      <div class="area-strip no-print">
+        <div class="area-strip-left">
+          <span class="area-strip-tag">Area 4 · Database K<sub>a</sub>/K<sub>b</sub></span>
+          <span class="area-strip-desc">Consulta oltre 110 reagenti (incluse molecole organiche e amminoacidi) con costanti K<sub>a</sub>/K<sub>b</sub> o aggiungi nuove molecole</span>
+        </div>
+        <div class="area-strip-actions">
+          <button type="button" class="area-strip-link" data-jump-ws="flowchart">← Diagramma Guida</button>
+          <button type="button" class="area-help-btn" data-help-area="database" title="Guida dettagliata Area 4: scopri ogni voce e il suo significato" aria-label="Guida Database Ka/Kb">?</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="db-toolbar">
+          <div class="db-filters">
+            <input type="text" id="db-search" class="input" placeholder="Cerca per nome, formula o famiglia…" style="max-width:290px;">
+            <select id="db-cat-filter" class="select" style="width:auto;">
+              <option value="all">Tutte le categorie</option>
+              <option value="organic_only">Solo molecole organiche</option>
+              <option value="weak_acid">Acidi deboli (organici e inorganici)</option>
+              <option value="weak_base">Basi deboli e ammine</option>
+              <option value="amino_acid">Amminoacidi</option>
+              <option value="bio_buffer">Tamponi biologici</option>
+              <option value="salt">Sali coniugati</option>
+              <option value="strong_acid">Acidi forti</option>
+              <option value="strong_base">Basi forti</option>
+              <option value="neutral_salt">Sali neutri</option>
+            </select>
+            <span id="db-count" class="badge badge-muted">0 reagenti</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-sm" id="btn-db-export" title="Esporta i tuoi reagenti personalizzati in JSON">Esporta JSON</button>
+            <button class="btn btn-sm" id="btn-db-import" title="Importa reagenti personalizzati da JSON">Importa JSON</button>
+            <input type="file" id="db-import-file" accept=".json" style="display:none;">
+            <button class="btn btn-primary btn-sm" id="btn-new-reagent">+ Nuovo Reagente</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Reagente</th>
+                <th>Categoria</th>
+                <th>PM (g/mol)</th>
+                <th>pK<sub>a</sub> / K<sub>a</sub> (25 °C)</th>
+                <th>pK<sub>b</sub> / K<sub>b</sub> (25 °C)</th>
+                <th>Stato / Conc.</th>
+                <th style="text-align:right;">Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="db-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================================================================
+       SLIDE-OVER DRAWER: ARCHIVIO RICETTE & SOLUZIONI SALVATE
+       ================================================================ -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer-panel" id="drawer-recipes" aria-label="Archivio ricette salvate">
+    <div class="drawer-head">
+      <div>
+        <h3 class="card-title">Le mie Ricette &amp; Soluzioni</h3>
+        <div class="card-subtitle">Archivio salvato in locale sul tuo PC</div>
+      </div>
+      <button class="btn btn-danger-ghost" id="btn-close-drawer" aria-label="Chiudi">✕</button>
+    </div>
+    <div class="drawer-body" id="drawer-recipes-list"></div>
+  </aside>
+
+  <!-- ================================================================
+       MODAL: AGGIUNGI REAGENTE PERSONALIZZATO
+       ================================================================ -->
+  <div class="modal-backdrop" id="modal-new-reagent" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title" id="modal-title">Nuovo Reagente Personalizzato</h3>
+          <div class="card-subtitle">Salvato in locale sul tuo PC e subito disponibile in Calcolatore e Progettatore</div>
+        </div>
+        <button class="btn btn-danger-ghost" id="btn-modal-close" aria-label="Chiudi">✕</button>
+      </div>
+
+      <form id="form-new-reagent">
+        <div class="row-2">
+          <div>
+            <label class="field-label" for="nr-name">Nome Reagente *</label>
+            <input type="text" id="nr-name" class="input" required placeholder="es. Acido ascorbico">
+          </div>
+          <div>
+            <label class="field-label" for="nr-formula">Formula *</label>
+            <input type="text" id="nr-formula" class="input mono" required placeholder="es. C₆H₈O₆">
+          </div>
+        </div>
+
+        <div class="row-3" style="margin-top:12px;">
+          <div>
+            <label class="field-label" for="nr-type">Tipo *</label>
+            <select id="nr-type" class="select">
+              <option value="weak_acid">Acido debole</option>
+              <option value="weak_base">Base debole</option>
+              <option value="bio_buffer">Tampone biologico</option>
+              <option value="strong_acid">Acido forte</option>
+              <option value="strong_base">Base forte</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="nr-mw">Massa Molare (g/mol) *</label>
+            <input type="number" id="nr-mw" class="input mono" required step="0.01" min="1" placeholder="176.12">
+          </div>
+          <div>
+            <label class="field-label" for="nr-state">Stato fisico</label>
+            <select id="nr-state" class="select">
+              <option value="solid">Solido</option>
+              <option value="liquid">Liquido</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="nr-liquid-fields" class="row-2" style="margin-top:12px; display:none;">
+          <div>
+            <label class="field-label" for="nr-pct">Concentrazione (% p/p)</label>
+            <input type="number" id="nr-pct" class="input mono" step="0.1" value="100" min="0.1" max="100">
+          </div>
+          <div>
+            <label class="field-label" for="nr-density">Densità (g/mL)</label>
+            <input type="number" id="nr-density" class="input mono" step="0.001" value="1.000" min="0.1">
+          </div>
+        </div>
+
+        <div id="nr-const-section" style="margin-top:14px; padding:12px; background:var(--bg-subtle); border:1px solid var(--border); border-radius:10px;">
+          <div style="font-size:12px; font-weight:700; color:var(--text-secondary); margin-bottom:8px;">
+            Costante di dissociazione (compila uno qualsiasi dei 4 campi: conversione automatica)
+          </div>
+          <div class="row-2">
+            <div>
+              <label class="field-label" for="nr-pka1">pK<sub>a1</sub></label>
+              <input type="number" id="nr-pka1" class="input mono" step="0.01" placeholder="es. 4.10">
+            </div>
+            <div>
+              <label class="field-label" for="nr-ka1">K<sub>a1</sub> (es. 7.94e-5)</label>
+              <input type="text" id="nr-ka1" class="input mono" placeholder="es. 7.94e-5">
+            </div>
+          </div>
+          <div class="row-2" style="margin-top:8px;">
+            <div>
+              <label class="field-label" for="nr-pkb1">pK<sub>b1</sub></label>
+              <input type="number" id="nr-pkb1" class="input mono" step="0.01" placeholder="es. 9.90">
+            </div>
+            <div>
+              <label class="field-label" for="nr-kb1">K<sub>b1</sub> (es. 1.26e-10)</label>
+              <input type="text" id="nr-kb1" class="input mono" placeholder="es. 1.26e-10">
+            </div>
+          </div>
+          <div class="row-2" style="margin-top:10px;">
+            <div>
+              <label class="field-label" for="nr-pka2">pK<sub>a2</sub> (opzionale, diprotico)</label>
+              <input type="number" id="nr-pka2" class="input mono" step="0.01" placeholder="vuoto se monoprotico">
+            </div>
+            <div>
+              <label class="field-label" for="nr-pka3">pK<sub>a3</sub> (opzionale, triprotico)</label>
+              <input type="number" id="nr-pka3" class="input mono" step="0.01" placeholder="vuoto se monoprotico">
+            </div>
+          </div>
+          <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:12.5px; cursor:pointer;">
+            <input type="checkbox" id="nr-create-salt" checked>
+            <span>Genera automaticamente anche il sale coniugato (Na⁺ per acidi / Cl⁻ per basi) per il Progettatore Tampone</span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" id="btn-modal-cancel">Annulla</button>
+          <button type="submit" class="btn btn-primary">Salva Reagente</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       MODAL: GUIDA CONTESTUALE PUNTO INTERROGATIVO (?) PER OGNI AREA
+       ================================================================ -->
+  <div class="modal-backdrop" id="modal-area-help" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+    <div class="modal-card help-modal-card" id="help-modal-card">
+      <div class="card-header" style="margin-bottom:12px;">
+        <div>
+          <span id="help-modal-badge" class="area-strip-tag" style="display:inline-block; margin-bottom:5px;">Area</span>
+          <h3 class="card-title" id="help-modal-title">Guida all'Area</h3>
+        </div>
+        <button class="btn btn-danger-ghost" id="btn-help-close" aria-label="Chiudi guida">✕</button>
+      </div>
+      <div id="help-modal-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-soft" id="btn-help-goto" style="display:none;">Apri questa area →</button>
+        <button type="button" class="btn btn-primary" id="btn-help-ok">Chiudi guida</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Script Offline -->
+  <script src="js/reagents.js"></script>
+  <script src="js/chemistry.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/help.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
